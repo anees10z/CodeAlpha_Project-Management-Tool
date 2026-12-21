@@ -18,7 +18,7 @@ import {
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import TaskForm from "../components/tasks/TaskForm";
-import TaskCard from "../components/tasks/TaskCard";
+import KanbanBoard from "../components/tasks/KanbanBoard";
 
 function ProjectDetails() {
   const { projectId } = useParams();
@@ -456,8 +456,8 @@ function ProjectDetails() {
             </div>
           </div>
 
-          {/* Task list */}
-          <div className="mt-6 space-y-4">
+          {/* Kanban Board */}
+          <div className="mt-6">
             {tasksLoading ? (
               <div className="flex justify-center py-10">
                 <Loader2
@@ -465,49 +465,18 @@ function ProjectDetails() {
                   size={28}
                 />
               </div>
-            ) : tasks.length > 0 ? (
-              tasks.map((task) => {
-                const isCreator =
-                  task.createdBy?._id === user?._id;
-
-                const isAssignee =
-                  task.assignedTo?._id === user?._id;
-
-                const canEdit =
-                  canManage || isCreator;
-
-                const canChangeStatus =
-                  canEdit || isAssignee;
-
-                const canDelete =
-                  canManage || isCreator;
-
-                return (
-                  <TaskCard
-                    key={task._id}
-                    task={task}
-                    members={members}
-                    canEdit={canEdit}
-                    canChangeStatus={canChangeStatus}
-                    canDelete={canDelete}
-                    onUpdate={handleUpdateTask}
-                    onDelete={handleDeleteTask}
-                  />
-                );
-              })
             ) : (
-              <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
-                <ClipboardList
-                  size={32}
-                  className="mx-auto text-slate-300"
-                />
-                <h3 className="mt-3 font-semibold text-slate-700">
-                  No tasks yet
-                </h3>
-                <p className="mt-1 text-sm text-slate-500">
-                  Create your first task to get started.
-                </p>
-              </div>
+              <KanbanBoard
+                tasks={tasks}
+                members={members}
+                user={user}
+                currentRole={currentRole}
+                onUpdate={handleUpdateTask}
+                onDelete={handleDeleteTask}
+                onStatusChange={(taskId, status) =>
+                  handleUpdateTask(taskId, { status })
+                }
+              />
             )}
           </div>
         </section>
