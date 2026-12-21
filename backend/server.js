@@ -8,20 +8,22 @@ import { initializeSocket } from "./sockets/socketServer.js";
 
 const PORT = process.env.PORT || 5000;
 
-// Create HTTP server
+// Create the HTTP server.
 const httpServer = http.createServer(app);
 
-// Initialize Socket.IO
-initializeSocket(httpServer);
-
-// Start application
 const startServer = async () => {
   try {
+    // Connect to MongoDB before accepting connections.
     await connectDB();
 
+    // Initialize Socket.IO after database connection.
+    initializeSocket(httpServer);
+
+    // Start HTTP + Socket.IO on the same server.
     httpServer.listen(PORT, () => {
       console.log(`WorkSphere server running on port ${PORT}`);
       console.log(`API URL: http://localhost:${PORT}`);
+      console.log("Socket.IO server initialized.");
     });
   } catch (error) {
     console.error("Server startup failed:", error.message);
