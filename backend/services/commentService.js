@@ -1,8 +1,10 @@
+
 import mongoose from "mongoose";
 import Comment from "../models/Comment.js";
 import Task from "../models/Task.js";
 import ProjectMember from "../models/ProjectMember.js";
 import { createNotification } from "./notificationService.js";
+import { getIO } from "../sockets/socketServer.js";
 
 const createError = (message, statusCode = 400) => {
   const error = new Error(message);
@@ -46,6 +48,16 @@ const sendNotificationSafely = async (notificationData) => {
     await createNotification(notificationData);
   } catch (error) {
     console.error("Comment notification error:", error.message);
+  }
+};
+
+const emitCommentEvent = (projectId, event, payload) => {
+  try {
+    getIO()
+      .to(`project:${projectId.toString()}`)
+      .emit(event, payload);
+  } catch (error) {
+    console.error("Comment socket event error:", error.message);
   }
 };
 
@@ -111,7 +123,18 @@ export const createComment = async (taskId, userId, content) => {
     )
   );
 
-  return populateComment(Comment.findById(comment._id));
+  const populatedComment = await populateComment(
+    Comment.findById(comment._id)
+  );
+
+  emitCommentEvent(task.project, "comment:created", {
+    comment: populatedComment,
+    taskId: task._id.toString(),
+    projectId: task.project.toString(),
+    actorId: userId.toString(),
+  });
+
+  return populatedComment;
 };
 
 export const deleteComment = async (commentId, userId) => {
@@ -142,7 +165,18 @@ export const deleteComment = async (commentId, userId) => {
     );
   }
 
+  const deletedCommentId = comment._id.toString();
+  const taskId = comment.task.toString();
+  const projectId = comment.project.toString();
+
   await Comment.findByIdAndDelete(commentId);
+
+  emitCommentEvent(projectId, "comment:deleted", {
+    commentId: deletedCommentId,
+    taskId,
+    projectId,
+    actorId: userId.toString(),
+  });
 
   return { commentId };
 };

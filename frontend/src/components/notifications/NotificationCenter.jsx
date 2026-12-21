@@ -1,5 +1,10 @@
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router-dom";
 import {
   Bell,
@@ -39,7 +44,7 @@ const formatTime = (date) => {
   });
 };
 
-function NotificationCenter({ user }) {
+function NotificationCenter({ user, socket }) {
   const containerRef = useRef(null);
 
   const [isOpen, setIsOpen] = useState(false);
@@ -56,11 +61,14 @@ function NotificationCenter({ user }) {
 
       setUnreadCount(
         response.data.unreadCount ??
-        response.data.count ??
-        0
+          response.data.count ??
+          0
       );
     } catch (err) {
-      console.error("Unable to load unread notification count:", err);
+      console.error(
+        "Unable to load unread notification count:",
+        err
+      );
     }
   }, []);
 
@@ -84,13 +92,14 @@ function NotificationCenter({ user }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to load notifications."
+          "Unable to load notifications."
       );
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Reset notification state when the user logs out.
   useEffect(() => {
     if (!user) {
       setIsOpen(false);
@@ -109,12 +118,41 @@ function NotificationCenter({ user }) {
     return () => window.clearInterval(interval);
   }, [user, fetchUnreadCount]);
 
+  // Fetch notification list when dropdown opens.
   useEffect(() => {
     if (isOpen && user) {
       fetchNotifications();
     }
   }, [isOpen, user, fetchNotifications]);
 
+  // Listen for notifications delivered by Socket.IO.
+  useEffect(() => {
+    if (!socket || !user) return;
+
+    const handleNewNotification = (notification) => {
+      if (!notification?._id) return;
+
+      setUnreadCount((previous) => previous + 1);
+
+      setNotifications((previous) => {
+        const alreadyExists = previous.some(
+          (item) => item._id === notification._id
+        );
+
+        if (alreadyExists) return previous;
+
+        return [notification, ...previous].slice(0, 20);
+      });
+    };
+
+    socket.on("notification:new", handleNewNotification);
+
+    return () => {
+      socket.off("notification:new", handleNewNotification);
+    };
+  }, [socket, user]);
+
+  // Close dropdown when clicking outside.
   useEffect(() => {
     if (!isOpen) return;
 
@@ -160,7 +198,10 @@ function NotificationCenter({ user }) {
         Math.max(0, previous - 1)
       );
     } catch (err) {
-      console.error("Unable to mark notification as read:", err);
+      console.error(
+        "Unable to mark notification as read:",
+        err
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -183,7 +224,7 @@ function NotificationCenter({ user }) {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-        "Unable to update notifications."
+          "Unable to update notifications."
       );
     } finally {
       setMarkingAll(false);
@@ -200,7 +241,6 @@ function NotificationCenter({ user }) {
       {/* Notification dropdown */}
       {isOpen && (
         <div className="mb-3 flex w-[min(24rem,calc(100vw-2.5rem))] max-h-[min(70vh,34rem)] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-          {/* Dropdown header */}
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-4">
             <div>
               <h3 className="font-bold text-slate-900">
@@ -236,7 +276,6 @@ function NotificationCenter({ user }) {
             </div>
           </div>
 
-          {/* Notification list */}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center text-sm text-slate-500">
@@ -362,7 +401,6 @@ function NotificationCenter({ user }) {
             )}
           </div>
 
-          {/* Dropdown footer */}
           <div className="border-t border-slate-100 bg-slate-50 px-4 py-3 text-center">
             <p className="text-xs text-slate-500">
               Showing your latest notifications

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+
+import { useEffect, useState, useCallback } from "react";
 import {
   MessageCircle,
   Send,
@@ -8,8 +9,11 @@ import {
   ChevronUp,
 } from "lucide-react";
 import api from "../../lib/api";
+import { useAuth } from "../../context/AuthContext";
 
 function TaskComments({ task }) {
+  const { socket } = useAuth();
+
   const [isOpen, setIsOpen] = useState(false);
   const [comments, setComments] = useState([]);
   const [commentCount, setCommentCount] = useState(null);
@@ -20,42 +24,14 @@ function TaskComments({ task }) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
-  // Fetch only the count when the task card first loads.
-  useEffect(() => {
-    let cancelled = false;
+  const taskId = task._id;
 
-    const loadCommentCount = async () => {
-      try {
-        const response = await api.get(
-          `/tasks/${task._id}/comments/count`
-        );
-
-        if (!cancelled) {
-          setCommentCount(response.data.count);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setCommentCount(null);
-        }
-      }
-    };
-
-    loadCommentCount();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [task._id]);
-
-  const loadComments = async () => {
+  const loadComments = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await api.get(
-        `/tasks/${task._id}/comments`
-      );
-
+      const response = await api.get(`/tasks/${taskId}/comments`);
       const fetchedComments = response.data.comments || [];
 
       setComments(fetchedComments);
@@ -68,34 +44,138 @@ function TaskComments({ task }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [taskId]);
 
+  // Fetch comment count when the task card loads.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadCommentCount = async () => {
+      try {
+        const response = await api.get(
+          `/tasks/${taskId}/comments/count`
+        );
+
+        if (!cancelled) {
+          setCommentCount(response.data.count);
+        }
+      } catch {
+        if (!cancelled) {
+          setCommentCount(null);
+        }
+      }
+    };
+
+    loadCommentCount();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [taskId]);
+
+  // Load comments when the section is opened.
   useEffect(() => {
     if (isOpen && !loaded) {
       loadComments();
     }
-  }, [isOpen, loaded, task._id]);
+  }, [isOpen, loaded, loadComments]);
+
+  // Listen for real-time comment events.
+  useEffect(() => {
+    if (!socket) return;
+
+    const handleCommentCreated = (payload) => {
+      if (String(payload.taskId) !== String(taskId)) return;
+
+      const newComment = payload.comment;
+
+      if (!newComment?._id) return;
+
+      setComments((previous) => {
+        const alreadyExists = previous.some(
+          (comment) =>
+            String(comment._id) === String(newComment._id)
+        );
+
+        if (alreadyExists) return previous;
+
+        return [...previous, newComment];
+      });
+
+      setCommentCount((previous) =>
+        previous === null ? 1 : previous + 1
+      );
+    };
+
+    const handleCommentDeleted = (payload) => {
+      if (String(payload.taskId) !== String(taskId)) return;
+
+      const deletedId = payload.commentId || payload.comment?._id;
+
+      if (!deletedId) return;
+
+      setComments((previous) => {
+        const existed = previous.some(
+          (comment) => String(comment._id) === String(deletedId)
+        );
+
+        if (existed) {
+          setCommentCount((count) =>
+            count === null ? 0 : Math.max(0, count - 1)
+          );
+        } else if (!loaded) {
+          setCommentCount((count) =>
+            count === null ? 0 : Math.max(0, count - 1)
+          );
+        }
+
+        return previous.filter(
+          (comment) => String(comment._id) !== String(deletedId)
+        );
+      });
+    };
+
+    socket.on("comment:created", handleCommentCreated);
+    socket.on("comment:deleted", handleCommentDeleted);
+
+    return () => {
+      socket.off("comment:created", handleCommentCreated);
+      socket.off("comment:deleted", handleCommentDeleted);
+    };
+  }, [socket, taskId, loaded]);
 
   const handleAddComment = async (e) => {
     e.preventDefault();
 
-    if (!content.trim()) return;
+    const trimmedContent = content.trim();
+
+    if (!trimmedContent) return;
 
     try {
       setSending(true);
       setError("");
 
       const response = await api.post(
-        `/tasks/${task._id}/comments`,
-        { content: content.trim() }
+        `/tasks/${taskId}/comments`,
+        { content: trimmedContent }
       );
 
-      setComments((previous) => [
-        ...previous,
-        response.data.comment,
-      ]);
+      const newComment = response.data.comment;
 
-      setCommentCount((previous) => (previous ?? 0) + 1);
+      // Avoid duplicate comments if Socket.IO already delivered it.
+      setComments((previous) => {
+        const exists = previous.some(
+          (comment) =>
+            String(comment._id) === String(newComment._id)
+        );
+
+        return exists ? previous : [...previous, newComment];
+      });
+
+      setCommentCount((previous) =>
+        previous === null ? 1 : previous + 1
+      );
+
       setContent("");
       setLoaded(true);
     } catch (err) {
@@ -120,13 +200,22 @@ function TaskComments({ task }) {
 
       await api.delete(`/comments/${commentId}`);
 
-      setComments((previous) =>
-        previous.filter((comment) => comment._id !== commentId)
-      );
+      // Remove locally. The socket event is safely de-duplicated.
+      setComments((previous) => {
+        const existed = previous.some(
+          (comment) => String(comment._id) === String(commentId)
+        );
 
-      setCommentCount((previous) =>
-        Math.max(0, (previous ?? 1) - 1)
-      );
+        if (existed) {
+          setCommentCount((count) =>
+            count === null ? 0 : Math.max(0, count - 1)
+          );
+        }
+
+        return previous.filter(
+          (comment) => String(comment._id) !== String(commentId)
+        );
+      });
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to delete comment."

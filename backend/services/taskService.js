@@ -1,7 +1,9 @@
+
 import mongoose from "mongoose";
 import Task from "../models/Task.js";
 import ProjectMember from "../models/ProjectMember.js";
 import { createNotification } from "./notificationService.js";
+import { getIO } from "../sockets/socketServer.js";
 
 const getMembership = async (projectId, userId) => {
   if (!mongoose.isValidObjectId(projectId)) {
@@ -50,6 +52,16 @@ const sendNotificationSafely = async (notificationData) => {
     await createNotification(notificationData);
   } catch (error) {
     console.error("Task notification error:", error.message);
+  }
+};
+
+const emitTaskEvent = (projectId, event, payload) => {
+  try {
+    getIO()
+      .to(`project:${projectId.toString()}`)
+      .emit(event, payload);
+  } catch (error) {
+    console.error("Task socket event error:", error.message);
   }
 };
 
@@ -126,7 +138,17 @@ export const createTask = async (projectId, userId, data) => {
     });
   }
 
-  return populateTask(Task.findById(task._id));
+  const populatedTask = await populateTask(
+    Task.findById(task._id)
+  );
+
+  emitTaskEvent(projectId, "task:created", {
+    task: populatedTask,
+    projectId: projectId.toString(),
+    actorId: userId.toString(),
+  });
+
+  return populatedTask;
 };
 
 export const getProjectTasks = async (projectId, userId) => {
@@ -252,7 +274,17 @@ export const updateTask = async (taskId, userId, data) => {
     message: `Task "${task.title}" has been updated.`,
   });
 
-  return populateTask(Task.findById(task._id));
+  const populatedTask = await populateTask(
+    Task.findById(task._id)
+  );
+
+  emitTaskEvent(task.project, "task:updated", {
+    task: populatedTask,
+    projectId: task.project.toString(),
+    actorId: userId.toString(),
+  });
+
+  return populatedTask;
 };
 
 export const deleteTask = async (taskId, userId) => {
@@ -277,7 +309,16 @@ export const deleteTask = async (taskId, userId) => {
     throw new Error("You do not have permission to delete this task");
   }
 
+  const projectId = task.project.toString();
+  const deletedTaskId = task._id.toString();
+
   await task.deleteOne();
+
+  emitTaskEvent(projectId, "task:deleted", {
+    taskId: deletedTaskId,
+    projectId,
+    actorId: userId.toString(),
+  });
 
   return { message: "Task deleted successfully" };
 };

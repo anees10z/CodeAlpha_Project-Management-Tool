@@ -23,7 +23,7 @@ import KanbanBoard from "../components/tasks/KanbanBoard";
 function ProjectDetails() {
   const { projectId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, socket } = useAuth();
 
   const [project, setProject] = useState(null);
   const [members, setMembers] = useState([]);
@@ -84,8 +84,78 @@ function ProjectDetails() {
     fetchProjectData();
   }, [fetchProjectData]);
 
+  // Real-time task updates for this project.
+  useEffect(() => {
+    if (!socket || !projectId) return;
+
+    const belongsToThisProject = (payload) =>
+      String(payload?.projectId) === String(projectId);
+
+    const handleTaskCreated = (payload) => {
+      if (!belongsToThisProject(payload) || !payload.task?._id) {
+        return;
+      }
+
+      setTasks((previous) => {
+        const alreadyExists = previous.some(
+          (task) =>
+            String(task._id) === String(payload.task._id)
+        );
+
+        if (alreadyExists) return previous;
+
+        return [payload.task, ...previous];
+      });
+    };
+
+    const handleTaskUpdated = (payload) => {
+      if (!belongsToThisProject(payload) || !payload.task?._id) {
+        return;
+      }
+
+      setTasks((previous) => {
+        const exists = previous.some(
+          (task) =>
+            String(task._id) === String(payload.task._id)
+        );
+
+        if (!exists) return [payload.task, ...previous];
+
+        return previous.map((task) =>
+          String(task._id) === String(payload.task._id)
+            ? payload.task
+            : task
+        );
+      });
+    };
+
+    const handleTaskDeleted = (payload) => {
+      if (!belongsToThisProject(payload)) return;
+
+      const deletedTaskId = payload.taskId || payload.task?._id;
+
+      if (!deletedTaskId) return;
+
+      setTasks((previous) =>
+        previous.filter(
+          (task) => String(task._id) !== String(deletedTaskId)
+        )
+      );
+    };
+
+    socket.on("task:created", handleTaskCreated);
+    socket.on("task:updated", handleTaskUpdated);
+    socket.on("task:deleted", handleTaskDeleted);
+
+    return () => {
+      socket.off("task:created", handleTaskCreated);
+      socket.off("task:updated", handleTaskUpdated);
+      socket.off("task:deleted", handleTaskDeleted);
+    };
+  }, [socket, projectId]);
+
   const currentMembership = members.find(
-    (member) => member.user?._id === user?._id
+    (member) => String(member.user?._id) === String(user?._id)
   );
 
   const currentRole = currentMembership?.role || "member";
@@ -203,10 +273,16 @@ function ProjectDetails() {
         data
       );
 
-      setTasks((previous) => [
-        response.data.task,
-        ...previous,
-      ]);
+      setTasks((previous) => {
+        const exists = previous.some(
+          (task) =>
+            String(task._id) === String(response.data.task._id)
+        );
+
+        return exists
+          ? previous
+          : [response.data.task, ...previous];
+      });
 
       setShowTaskForm(false);
       showMessage("Task created successfully.");
@@ -231,7 +307,9 @@ function ProjectDetails() {
 
       setTasks((previous) =>
         previous.map((task) =>
-          task._id === taskId ? response.data.task : task
+          String(task._id) === String(taskId)
+            ? response.data.task
+            : task
         )
       );
 
@@ -252,7 +330,9 @@ function ProjectDetails() {
       await api.delete(`/tasks/${taskId}`);
 
       setTasks((previous) =>
-        previous.filter((task) => task._id !== taskId)
+        previous.filter(
+          (task) => String(task._id) !== String(taskId)
+        )
       );
 
       showMessage("Task deleted successfully.");
@@ -261,6 +341,7 @@ function ProjectDetails() {
         err.response?.data?.message ||
           "Unable to delete task."
       );
+      throw err;
     }
   };
 
@@ -360,9 +441,7 @@ function ProjectDetails() {
           </div>
 
           <div className="mt-6 border-t border-slate-100 pt-5">
-            <p className="text-xs text-slate-500">
-              Created by
-            </p>
+            <p className="text-xs text-slate-500">Created by</p>
             <p className="mt-1 text-sm font-semibold text-slate-800">
               {project.owner?.name || "Project owner"}
             </p>
@@ -499,10 +578,7 @@ function ProjectDetails() {
               </div>
             </div>
 
-            <form
-              onSubmit={handleUpdate}
-              className="mt-6 space-y-4"
-            >
+            <form onSubmit={handleUpdate} className="mt-6 space-y-4">
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
                   Project Name
@@ -548,10 +624,7 @@ function ProjectDetails() {
                 className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
                 {saving ? (
-                  <Loader2
-                    size={17}
-                    className="animate-spin"
-                  />
+                  <Loader2 size={17} className="animate-spin" />
                 ) : (
                   <Save size={17} />
                 )}
@@ -606,10 +679,7 @@ function ProjectDetails() {
                 className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
                 {addingMember ? (
-                  <Loader2
-                    size={17}
-                    className="animate-spin"
-                  />
+                  <Loader2 size={17} className="animate-spin" />
                 ) : (
                   <UserPlus size={17} />
                 )}
@@ -623,7 +693,7 @@ function ProjectDetails() {
             {members.map((member) => {
               const memberUser = member.user;
               const isCurrentUser =
-                memberUser?._id === user?._id;
+                String(memberUser?._id) === String(user?._id);
 
               const canRemove =
                 canManage &&
@@ -697,9 +767,7 @@ function ProjectDetails() {
         {/* Delete Project */}
         {isOwner && (
           <section className="mt-8 rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
-            <h2 className="font-bold text-red-700">
-              Danger Zone
-            </h2>
+            <h2 className="font-bold text-red-700">Danger Zone</h2>
 
             <p className="mt-2 text-sm text-slate-500">
               Deleting this project will permanently remove its
@@ -713,10 +781,7 @@ function ProjectDetails() {
               className="mt-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-60"
             >
               {deleting ? (
-                <Loader2
-                  size={17}
-                  className="animate-spin"
-                />
+                <Loader2 size={17} className="animate-spin" />
               ) : (
                 <Trash2 size={17} />
               )}

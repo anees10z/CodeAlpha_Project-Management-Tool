@@ -1,5 +1,7 @@
+
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+import { getIO } from "../sockets/socketServer.js";
 
 const createError = (message, statusCode = 400) => {
   const error = new Error(message);
@@ -13,7 +15,7 @@ const validateObjectId = (id, fieldName) => {
   }
 };
 
-// Create a notification
+// Create a notification and send it to the recipient in real time.
 export const createNotification = async ({
   recipient,
   sender = null,
@@ -44,7 +46,7 @@ export const createNotification = async ({
     throw createError("Notification message is required.");
   }
 
-  return Notification.create({
+  const notification = await Notification.create({
     recipient,
     sender,
     project,
@@ -52,9 +54,31 @@ export const createNotification = async ({
     type,
     message: message.trim(),
   });
+
+  // Populate the same fields used by the notification frontend.
+  const populatedNotification = await Notification.findById(
+    notification._id
+  )
+    .populate("sender", "name email avatar")
+    .populate("project", "name")
+    .populate("task", "title");
+
+  // Socket failure must never undo a saved notification.
+  try {
+    getIO()
+      .to(`user:${recipient.toString()}`)
+      .emit("notification:new", populatedNotification);
+  } catch (error) {
+    console.error(
+      "Real-time notification delivery error:",
+      error.message
+    );
+  }
+
+  return populatedNotification;
 };
 
-// Get notifications for logged-in user
+// Get notifications for logged-in user.
 export const getNotifications = async (userId, page = 1) => {
   const parsedPage = Math.max(1, Number(page) || 1);
   const limit = 20;
@@ -84,7 +108,7 @@ export const getNotifications = async (userId, page = 1) => {
   };
 };
 
-// Get unread notification count
+// Get unread notification count.
 export const getUnreadNotificationCount = async (userId) => {
   return Notification.countDocuments({
     recipient: userId,
@@ -92,7 +116,7 @@ export const getUnreadNotificationCount = async (userId) => {
   });
 };
 
-// Mark one notification as read
+// Mark one notification as read.
 export const markNotificationAsRead = async (
   notificationId,
   userId
@@ -116,7 +140,7 @@ export const markNotificationAsRead = async (
   return notification;
 };
 
-// Mark all notifications as read
+// Mark all notifications as read.
 export const markAllNotificationsAsRead = async (userId) => {
   const result = await Notification.updateMany(
     {
