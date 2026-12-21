@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Comment from "../models/Comment.js";
 import Task from "../models/Task.js";
 import ProjectMember from "../models/ProjectMember.js";
+import { createNotification } from "./notificationService.js";
 
 const createError = (message, statusCode = 400) => {
   const error = new Error(message);
@@ -39,6 +40,15 @@ const getTaskAndMembership = async (taskId, userId) => {
 const populateComment = (query) =>
   query.populate("author", "name email avatar");
 
+// Prevent notification failures from breaking comment creation.
+const sendNotificationSafely = async (notificationData) => {
+  try {
+    await createNotification(notificationData);
+  } catch (error) {
+    console.error("Comment notification error:", error.message);
+  }
+};
+
 export const getTaskComments = async (taskId, userId) => {
   await getTaskAndMembership(taskId, userId);
 
@@ -72,6 +82,34 @@ export const createComment = async (taskId, userId, content) => {
     author: userId,
     content: cleanContent,
   });
+
+  // Notify the task creator and assignee about the new comment.
+  // The commenter will not receive their own notification.
+  const recipients = [
+    task.createdBy,
+    task.assignedTo,
+  ].filter(Boolean);
+
+  const uniqueRecipients = [
+    ...new Set(
+      recipients
+        .map((id) => id.toString())
+        .filter((id) => id !== userId.toString())
+    ),
+  ];
+
+  await Promise.all(
+    uniqueRecipients.map((recipient) =>
+      sendNotificationSafely({
+        recipient,
+        sender: userId,
+        project: task.project,
+        task: task._id,
+        type: "new_comment",
+        message: `A new comment was added to task: ${task.title}`,
+      })
+    )
+  );
 
   return populateComment(Comment.findById(comment._id));
 };

@@ -7,6 +7,7 @@ import {
 } from "react";
 
 import api from "../lib/api";
+import NotificationCenter from "../components/notifications/NotificationCenter";
 
 const AuthContext = createContext(null);
 
@@ -72,6 +73,7 @@ export const AuthProvider = ({ children }) => {
         logout,
       }}
     >
+      <NotificationCenter user={user} />
       {children}
     </AuthContext.Provider>
   );
