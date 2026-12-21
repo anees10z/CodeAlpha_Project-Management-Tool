@@ -11,10 +11,14 @@ import {
   Loader2,
   Mail,
   ShieldCheck,
+  ClipboardList,
+  Plus,
 } from "lucide-react";
 
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import TaskForm from "../components/tasks/TaskForm";
+import TaskCard from "../components/tasks/TaskCard";
 
 function ProjectDetails() {
   const { projectId } = useParams();
@@ -23,7 +27,10 @@ function ProjectDetails() {
 
   const [project, setProject] = useState(null);
   const [members, setMembers] = useState([]);
+  const [tasks, setTasks] = useState([]);
+
   const [loading, setLoading] = useState(true);
+  const [tasksLoading, setTasksLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -31,6 +38,9 @@ function ProjectDetails() {
   const [addingMember, setAddingMember] = useState(false);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const [showTaskForm, setShowTaskForm] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
 
   const [editData, setEditData] = useState({
     name: "",
@@ -42,10 +52,12 @@ function ProjectDetails() {
       setLoading(true);
       setError("");
 
-      const [projectResponse, membersResponse] = await Promise.all([
-        api.get(`/projects/${projectId}`),
-        api.get(`/projects/${projectId}/members`),
-      ]);
+      const [projectResponse, membersResponse, tasksResponse] =
+        await Promise.all([
+          api.get(`/projects/${projectId}`),
+          api.get(`/projects/${projectId}/members`),
+          api.get(`/projects/${projectId}/tasks`),
+        ]);
 
       const projectData = projectResponse.data.project;
 
@@ -56,12 +68,15 @@ function ProjectDetails() {
       });
 
       setMembers(membersResponse.data.members || []);
+      setTasks(tasksResponse.data.tasks || []);
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to load project details."
+        err.response?.data?.message ||
+          "Unable to load project details."
       );
     } finally {
       setLoading(false);
+      setTasksLoading(false);
     }
   }, [projectId]);
 
@@ -80,7 +95,7 @@ function ProjectDetails() {
 
   const showMessage = (message) => {
     setSuccess(message);
-    setTimeout(() => setSuccess(""), 3000);
+    window.setTimeout(() => setSuccess(""), 3000);
   };
 
   const handleUpdate = async (e) => {
@@ -99,7 +114,8 @@ function ProjectDetails() {
       showMessage("Project updated successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to update project."
+        err.response?.data?.message ||
+          "Unable to update project."
       );
     } finally {
       setSaving(false);
@@ -122,7 +138,8 @@ function ProjectDetails() {
       showMessage("Team member added successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to add team member."
+        err.response?.data?.message ||
+          "Unable to add team member."
       );
     } finally {
       setAddingMember(false);
@@ -147,7 +164,8 @@ function ProjectDetails() {
       showMessage("Team member removed successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to remove member."
+        err.response?.data?.message ||
+          "Unable to remove member."
       );
     }
   };
@@ -168,16 +186,103 @@ function ProjectDetails() {
       navigate("/dashboard");
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to delete project."
+        err.response?.data?.message ||
+          "Unable to delete project."
       );
       setDeleting(false);
     }
   };
 
+  const handleCreateTask = async (data) => {
+    try {
+      setCreatingTask(true);
+      setError("");
+
+      const response = await api.post(
+        `/projects/${projectId}/tasks`,
+        data
+      );
+
+      setTasks((previous) => [
+        response.data.task,
+        ...previous,
+      ]);
+
+      setShowTaskForm(false);
+      showMessage("Task created successfully.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to create task."
+      );
+    } finally {
+      setCreatingTask(false);
+    }
+  };
+
+  const handleUpdateTask = async (taskId, data) => {
+    try {
+      setError("");
+
+      const response = await api.patch(
+        `/tasks/${taskId}`,
+        data
+      );
+
+      setTasks((previous) =>
+        previous.map((task) =>
+          task._id === taskId ? response.data.task : task
+        )
+      );
+
+      showMessage("Task updated successfully.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to update task."
+      );
+      throw err;
+    }
+  };
+
+  const handleDeleteTask = async (taskId) => {
+    try {
+      setError("");
+
+      await api.delete(`/tasks/${taskId}`);
+
+      setTasks((previous) =>
+        previous.filter((task) => task._id !== taskId)
+      );
+
+      showMessage("Task deleted successfully.");
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Unable to delete task."
+      );
+    }
+  };
+
+  const todoCount = tasks.filter(
+    (task) => task.status === "todo"
+  ).length;
+
+  const progressCount = tasks.filter(
+    (task) => task.status === "in_progress"
+  ).length;
+
+  const doneCount = tasks.filter(
+    (task) => task.status === "done"
+  ).length;
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="animate-spin text-indigo-600" size={32} />
+        <Loader2
+          className="animate-spin text-indigo-600"
+          size={32}
+        />
       </div>
     );
   }
@@ -217,7 +322,10 @@ function ProjectDetails() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <FolderKanban className="text-indigo-600" size={22} />
+            <FolderKanban
+              className="text-indigo-600"
+              size={22}
+            />
             <span className="font-bold text-slate-900">
               WorkSphere
             </span>
@@ -252,7 +360,9 @@ function ProjectDetails() {
           </div>
 
           <div className="mt-6 border-t border-slate-100 pt-5">
-            <p className="text-xs text-slate-500">Created by</p>
+            <p className="text-xs text-slate-500">
+              Created by
+            </p>
             <p className="mt-1 text-sm font-semibold text-slate-800">
               {project.owner?.name || "Project owner"}
             </p>
@@ -272,6 +382,136 @@ function ProjectDetails() {
           </div>
         )}
 
+        {/* Task Management */}
+        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3">
+              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
+                <ClipboardList size={21} />
+              </div>
+
+              <div>
+                <h2 className="font-bold text-slate-900">
+                  Project Tasks
+                </h2>
+                <p className="text-sm text-slate-500">
+                  Create, assign and track your team's work.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setShowTaskForm((value) => !value)}
+              className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            >
+              <Plus size={18} />
+              {showTaskForm ? "Close Form" : "Create Task"}
+            </button>
+          </div>
+
+          {/* Task creation form */}
+          {showTaskForm && (
+            <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/40 p-5">
+              <h3 className="mb-4 font-semibold text-slate-900">
+                Create a New Task
+              </h3>
+
+              <TaskForm
+                members={members}
+                onSubmit={handleCreateTask}
+                onCancel={() => setShowTaskForm(false)}
+                submitting={creatingTask}
+              />
+            </div>
+          )}
+
+          {/* Task summary */}
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <div className="rounded-xl bg-slate-50 p-3 text-center">
+              <p className="text-2xl font-bold text-slate-800">
+                {todoCount}
+              </p>
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                To Do
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-blue-50 p-3 text-center">
+              <p className="text-2xl font-bold text-blue-700">
+                {progressCount}
+              </p>
+              <p className="mt-1 text-xs font-medium text-blue-600">
+                In Progress
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-green-50 p-3 text-center">
+              <p className="text-2xl font-bold text-green-700">
+                {doneCount}
+              </p>
+              <p className="mt-1 text-xs font-medium text-green-600">
+                Completed
+              </p>
+            </div>
+          </div>
+
+          {/* Task list */}
+          <div className="mt-6 space-y-4">
+            {tasksLoading ? (
+              <div className="flex justify-center py-10">
+                <Loader2
+                  className="animate-spin text-indigo-600"
+                  size={28}
+                />
+              </div>
+            ) : tasks.length > 0 ? (
+              tasks.map((task) => {
+                const isCreator =
+                  task.createdBy?._id === user?._id;
+
+                const isAssignee =
+                  task.assignedTo?._id === user?._id;
+
+                const canEdit =
+                  canManage || isCreator;
+
+                const canChangeStatus =
+                  canEdit || isAssignee;
+
+                const canDelete =
+                  canManage || isCreator;
+
+                return (
+                  <TaskCard
+                    key={task._id}
+                    task={task}
+                    members={members}
+                    canEdit={canEdit}
+                    canChangeStatus={canChangeStatus}
+                    canDelete={canDelete}
+                    onUpdate={handleUpdateTask}
+                    onDelete={handleDeleteTask}
+                  />
+                );
+              })
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 px-5 py-10 text-center">
+                <ClipboardList
+                  size={32}
+                  className="mx-auto text-slate-300"
+                />
+                <h3 className="mt-3 font-semibold text-slate-700">
+                  No tasks yet
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Create your first task to get started.
+                </p>
+              </div>
+            )}
+          </div>
+        </section>
+
         {/* Edit project */}
         {canManage && (
           <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -290,7 +530,10 @@ function ProjectDetails() {
               </div>
             </div>
 
-            <form onSubmit={handleUpdate} className="mt-6 space-y-4">
+            <form
+              onSubmit={handleUpdate}
+              className="mt-6 space-y-4"
+            >
               <div>
                 <label className="mb-2 block text-sm font-medium text-slate-700">
                   Project Name
@@ -336,7 +579,10 @@ function ProjectDetails() {
                 className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
                 {saving ? (
-                  <Loader2 size={17} className="animate-spin" />
+                  <Loader2
+                    size={17}
+                    className="animate-spin"
+                  />
                 ) : (
                   <Save size={17} />
                 )}
@@ -391,7 +637,10 @@ function ProjectDetails() {
                 className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
               >
                 {addingMember ? (
-                  <Loader2 size={17} className="animate-spin" />
+                  <Loader2
+                    size={17}
+                    className="animate-spin"
+                  />
                 ) : (
                   <UserPlus size={17} />
                 )}
@@ -410,7 +659,10 @@ function ProjectDetails() {
               const canRemove =
                 canManage &&
                 member.role !== "owner" &&
-                !(currentRole === "admin" && member.role === "admin");
+                !(
+                  currentRole === "admin" &&
+                  member.role === "admin"
+                );
 
               return (
                 <div
@@ -419,7 +671,9 @@ function ProjectDetails() {
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
-                      {memberUser?.name?.charAt(0)?.toUpperCase() || "U"}
+                      {memberUser?.name
+                        ?.charAt(0)
+                        ?.toUpperCase() || "U"}
                     </div>
 
                     <div className="min-w-0">
@@ -448,6 +702,7 @@ function ProjectDetails() {
 
                     {canRemove && (
                       <button
+                        type="button"
                         onClick={() =>
                           handleRemoveMember(memberUser._id)
                         }
@@ -478,17 +733,21 @@ function ProjectDetails() {
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Deleting this project will permanently remove its project
-              and membership records.
+              Deleting this project will permanently remove its
+              project and membership records.
             </p>
 
             <button
+              type="button"
               onClick={handleDeleteProject}
               disabled={deleting}
               className="mt-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-60"
             >
               {deleting ? (
-                <Loader2 size={17} className="animate-spin" />
+                <Loader2
+                  size={17}
+                  className="animate-spin"
+                />
               ) : (
                 <Trash2 size={17} />
               )}
