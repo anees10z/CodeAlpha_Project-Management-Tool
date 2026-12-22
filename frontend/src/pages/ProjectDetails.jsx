@@ -13,6 +13,8 @@ import {
   ShieldCheck,
   ClipboardList,
   Plus,
+  AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 
 import api from "../lib/api";
@@ -50,6 +52,7 @@ function ProjectDetails() {
   const fetchProjectData = useCallback(async () => {
     try {
       setLoading(true);
+      setTasksLoading(true);
       setError("");
 
       const [projectResponse, membersResponse, tasksResponse] =
@@ -63,7 +66,7 @@ function ProjectDetails() {
 
       setProject(projectData);
       setEditData({
-        name: projectData.name,
+        name: projectData.name || "",
         description: projectData.description || "",
       });
 
@@ -84,7 +87,7 @@ function ProjectDetails() {
     fetchProjectData();
   }, [fetchProjectData]);
 
-  // Real-time task updates for this project.
+  // Listen for real-time task updates.
   useEffect(() => {
     if (!socket || !projectId) return;
 
@@ -92,31 +95,27 @@ function ProjectDetails() {
       String(payload?.projectId) === String(projectId);
 
     const handleTaskCreated = (payload) => {
-      if (!belongsToThisProject(payload) || !payload.task?._id) {
-        return;
-      }
+      if (!belongsToThisProject(payload) || !payload.task?._id) return;
 
       setTasks((previous) => {
-        const alreadyExists = previous.some(
-          (task) =>
-            String(task._id) === String(payload.task._id)
-        );
-
-        if (alreadyExists) return previous;
+        if (
+          previous.some(
+            (task) => String(task._id) === String(payload.task._id)
+          )
+        ) {
+          return previous;
+        }
 
         return [payload.task, ...previous];
       });
     };
 
     const handleTaskUpdated = (payload) => {
-      if (!belongsToThisProject(payload) || !payload.task?._id) {
-        return;
-      }
+      if (!belongsToThisProject(payload) || !payload.task?._id) return;
 
       setTasks((previous) => {
         const exists = previous.some(
-          (task) =>
-            String(task._id) === String(payload.task._id)
+          (task) => String(task._id) === String(payload.task._id)
         );
 
         if (!exists) return [payload.task, ...previous];
@@ -133,7 +132,6 @@ function ProjectDetails() {
       if (!belongsToThisProject(payload)) return;
 
       const deletedTaskId = payload.taskId || payload.task?._id;
-
       if (!deletedTaskId) return;
 
       setTasks((previous) =>
@@ -159,7 +157,6 @@ function ProjectDetails() {
   );
 
   const currentRole = currentMembership?.role || "member";
-
   const canManage = ["owner", "admin"].includes(currentRole);
   const isOwner = currentRole === "owner";
 
@@ -184,8 +181,7 @@ function ProjectDetails() {
       showMessage("Project updated successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to update project."
+        err.response?.data?.message || "Unable to update project."
       );
     } finally {
       setSaving(false);
@@ -199,17 +195,14 @@ function ProjectDetails() {
       setAddingMember(true);
       setError("");
 
-      await api.post(`/projects/${projectId}/members`, {
-        email,
-      });
+      await api.post(`/projects/${projectId}/members`, { email });
 
       setEmail("");
       await fetchProjectData();
       showMessage("Team member added successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to add team member."
+        err.response?.data?.message || "Unable to add team member."
       );
     } finally {
       setAddingMember(false);
@@ -217,11 +210,11 @@ function ProjectDetails() {
   };
 
   const handleRemoveMember = async (memberUserId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to remove this member?"
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm("Are you sure you want to remove this member?")
+    ) {
+      return;
+    }
 
     try {
       setError("");
@@ -234,30 +227,29 @@ function ProjectDetails() {
       showMessage("Team member removed successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to remove member."
+        err.response?.data?.message || "Unable to remove member."
       );
     }
   };
 
   const handleDeleteProject = async () => {
-    const confirmed = window.confirm(
-      "Delete this project permanently? This action cannot be undone."
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm(
+        "Delete this project permanently? This action cannot be undone."
+      )
+    ) {
+      return;
+    }
 
     try {
       setDeleting(true);
       setError("");
 
       await api.delete(`/projects/${projectId}`);
-
       navigate("/dashboard");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to delete project."
+        err.response?.data?.message || "Unable to delete project."
       );
       setDeleting(false);
     }
@@ -288,8 +280,7 @@ function ProjectDetails() {
       showMessage("Task created successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to create task."
+        err.response?.data?.message || "Unable to create task."
       );
     } finally {
       setCreatingTask(false);
@@ -300,10 +291,7 @@ function ProjectDetails() {
     try {
       setError("");
 
-      const response = await api.patch(
-        `/tasks/${taskId}`,
-        data
-      );
+      const response = await api.patch(`/tasks/${taskId}`, data);
 
       setTasks((previous) =>
         previous.map((task) =>
@@ -316,8 +304,7 @@ function ProjectDetails() {
       showMessage("Task updated successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to update task."
+        err.response?.data?.message || "Unable to update task."
       );
       throw err;
     }
@@ -330,16 +317,13 @@ function ProjectDetails() {
       await api.delete(`/tasks/${taskId}`);
 
       setTasks((previous) =>
-        previous.filter(
-          (task) => String(task._id) !== String(taskId)
-        )
+        previous.filter((task) => String(task._id) !== String(taskId))
       );
 
       showMessage("Task deleted successfully.");
     } catch (err) {
       setError(
-        err.response?.data?.message ||
-          "Unable to delete task."
+        err.response?.data?.message || "Unable to delete task."
       );
       throw err;
     }
@@ -359,29 +343,33 @@ function ProjectDetails() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2
-          className="animate-spin text-indigo-600"
-          size={32}
-        />
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-950">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="animate-spin text-indigo-600" size={34} />
+          <p className="text-sm text-slate-500 dark:text-slate-400">
+            Loading project workspace...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (!project) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5">
-        <h2 className="text-xl font-bold text-slate-900">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-5 dark:bg-slate-950">
+        <AlertCircle size={42} className="text-red-500" />
+
+        <h2 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
           Project not available
         </h2>
 
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
           {error || "The project could not be found."}
         </p>
 
         <Link
           to="/dashboard"
-          className="mt-5 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white"
+          className="mt-5 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
         >
           Back to Dashboard
         </Link>
@@ -390,49 +378,46 @@ function ProjectDetails() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Header */}
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
+    <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link
             to="/dashboard"
-            className="flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-indigo-600"
+            className="flex items-center gap-2 text-sm font-semibold text-slate-600 transition hover:text-indigo-600 dark:text-slate-300"
           >
             <ArrowLeft size={18} />
-            Back to Projects
+            <span className="hidden sm:inline">Back to Projects</span>
+            <span className="sm:hidden">Back</span>
           </Link>
 
           <div className="flex items-center gap-2">
-            <FolderKanban
-              className="text-indigo-600"
-              size={22}
-            />
-            <span className="font-bold text-slate-900">
+            <FolderKanban className="text-indigo-600" size={22} />
+            <span className="font-bold text-slate-900 dark:text-white">
               WorkSphere
             </span>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-5 py-10 lg:px-8">
-        {/* Project heading */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-            <div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase text-indigo-700">
+      <main className="mx-auto max-w-7xl space-y-7 px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        {/* Project overview */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+          <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+            <div className="min-w-0">
+              <span className="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                 Project Workspace
               </span>
 
-              <h1 className="mt-4 text-3xl font-bold text-slate-900">
+              <h1 className="mt-4 break-words text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
                 {project.name}
               </h1>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+              <p className="mt-2 max-w-2xl whitespace-pre-wrap text-sm leading-6 text-slate-500 dark:text-slate-400">
                 {project.description || "No project description."}
               </p>
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl bg-indigo-50 px-4 py-3 text-indigo-700">
+            <div className="flex shrink-0 items-center gap-2 self-start rounded-xl bg-indigo-50 px-4 py-3 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
               <Users size={20} />
               <span className="text-sm font-semibold">
                 {members.length} Members
@@ -440,40 +425,50 @@ function ProjectDetails() {
             </div>
           </div>
 
-          <div className="mt-6 border-t border-slate-100 pt-5">
-            <p className="text-xs text-slate-500">Created by</p>
-            <p className="mt-1 text-sm font-semibold text-slate-800">
+          <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Created by
+            </p>
+            <p className="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-200">
               {project.owner?.name || "Project owner"}
             </p>
           </div>
-        </div>
+        </section>
 
-        {/* Feedback */}
+        {/* Feedback messages */}
         {error && (
-          <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+          >
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
             {error}
           </div>
         )}
 
         {success && (
-          <div className="mt-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">
+          <div
+            role="status"
+            className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700 dark:border-green-900 dark:bg-green-950/50 dark:text-green-300"
+          >
+            <CheckCircle2 size={18} />
             {success}
           </div>
         )}
 
-        {/* Task Management */}
-        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {/* Tasks */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
+              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
                 <ClipboardList size={21} />
               </div>
 
               <div>
-                <h2 className="font-bold text-slate-900">
+                <h2 className="font-bold text-slate-900 dark:text-white">
                   Project Tasks
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Create, assign and track your team's work.
                 </p>
               </div>
@@ -489,10 +484,9 @@ function ProjectDetails() {
             </button>
           </div>
 
-          {/* Task creation form */}
           {showTaskForm && (
-            <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/40 p-5">
-              <h3 className="mb-4 font-semibold text-slate-900">
+            <div className="mt-6 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 dark:border-indigo-900 dark:bg-indigo-950/30 sm:p-5">
+              <h3 className="mb-4 font-semibold text-slate-900 dark:text-white">
                 Create a New Task
               </h3>
 
@@ -505,44 +499,46 @@ function ProjectDetails() {
             </div>
           )}
 
-          {/* Task summary */}
+          {/* Task statistics */}
           <div className="mt-6 grid grid-cols-3 gap-3">
-            <div className="rounded-xl bg-slate-50 p-3 text-center">
-              <p className="text-2xl font-bold text-slate-800">
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/70 sm:p-4">
+              <p className="text-2xl font-bold text-slate-800 dark:text-white">
                 {todoCount}
               </p>
-              <p className="mt-1 text-xs font-medium text-slate-500">
+              <p className="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
                 To Do
               </p>
             </div>
 
-            <div className="rounded-xl bg-blue-50 p-3 text-center">
-              <p className="text-2xl font-bold text-blue-700">
+            <div className="rounded-xl bg-blue-50 p-3 text-center dark:bg-blue-950/40 sm:p-4">
+              <p className="text-2xl font-bold text-blue-700 dark:text-blue-300">
                 {progressCount}
               </p>
-              <p className="mt-1 text-xs font-medium text-blue-600">
+              <p className="mt-1 text-xs font-medium text-blue-600 dark:text-blue-400">
                 In Progress
               </p>
             </div>
 
-            <div className="rounded-xl bg-green-50 p-3 text-center">
-              <p className="text-2xl font-bold text-green-700">
+            <div className="rounded-xl bg-green-50 p-3 text-center dark:bg-green-950/40 sm:p-4">
+              <p className="text-2xl font-bold text-green-700 dark:text-green-300">
                 {doneCount}
               </p>
-              <p className="mt-1 text-xs font-medium text-green-600">
+              <p className="mt-1 text-xs font-medium text-green-600 dark:text-green-400">
                 Completed
               </p>
             </div>
           </div>
 
-          {/* Kanban Board */}
-          <div className="mt-6">
+          {/* Kanban board */}
+          <div className="mt-7">
             {tasksLoading ? (
-              <div className="flex justify-center py-10">
-                <Loader2
-                  className="animate-spin text-indigo-600"
-                  size={28}
-                />
+              <div className="grid gap-4 lg:grid-cols-3">
+                {[1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="h-56 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800"
+                  />
+                ))}
               </div>
             ) : (
               <KanbanBoard
@@ -560,19 +556,19 @@ function ProjectDetails() {
           </div>
         </section>
 
-        {/* Edit project */}
+        {/* Project settings */}
         {canManage && (
-          <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7">
             <div className="flex items-center gap-3">
-              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
+              <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
                 <FolderKanban size={21} />
               </div>
 
               <div>
-                <h2 className="font-bold text-slate-900">
+                <h2 className="font-bold text-slate-900 dark:text-white">
                   Project Settings
                 </h2>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500 dark:text-slate-400">
                   Update your project information.
                 </p>
               </div>
@@ -580,48 +576,46 @@ function ProjectDetails() {
 
             <form onSubmit={handleUpdate} className="mt-6 space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Project Name
                 </label>
-
                 <input
                   required
                   minLength={2}
                   maxLength={100}
                   value={editData.name}
                   onChange={(e) =>
-                    setEditData({
-                      ...editData,
+                    setEditData((previous) => ({
+                      ...previous,
                       name: e.target.value,
-                    })
+                    }))
                   }
-                  className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-950"
                 />
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-700">
+                <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Description
                 </label>
-
                 <textarea
                   rows={3}
                   maxLength={1000}
                   value={editData.description}
                   onChange={(e) =>
-                    setEditData({
-                      ...editData,
+                    setEditData((previous) => ({
+                      ...previous,
                       description: e.target.value,
-                    })
+                    }))
                   }
-                  className="w-full resize-none rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  className="w-full resize-none rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-950"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? (
                   <Loader2 size={17} className="animate-spin" />
@@ -634,24 +628,23 @@ function ProjectDetails() {
           </section>
         )}
 
-        {/* Team Members */}
-        <section className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        {/* Team members */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-green-50 p-3 text-green-600">
+            <div className="rounded-xl bg-green-50 p-3 text-green-600 dark:bg-green-950 dark:text-green-300">
               <Users size={21} />
             </div>
 
             <div>
-              <h2 className="font-bold text-slate-900">
+              <h2 className="font-bold text-slate-900 dark:text-white">
                 Team Members
               </h2>
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-500 dark:text-slate-400">
                 People collaborating on this project.
               </p>
             </div>
           </div>
 
-          {/* Add member */}
           {canManage && (
             <form
               onSubmit={handleAddMember}
@@ -662,21 +655,20 @@ function ProjectDetails() {
                   size={18}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
-
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter registered user's email"
-                  className="w-full rounded-xl border border-slate-300 py-3 pl-10 pr-4 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-white dark:focus:ring-indigo-950"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={addingMember}
-                className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
               >
                 {addingMember ? (
                   <Loader2 size={17} className="animate-spin" />
@@ -688,8 +680,7 @@ function ProjectDetails() {
             </form>
           )}
 
-          {/* Members list */}
-          <div className="mt-6 divide-y divide-slate-100">
+          <div className="mt-6 divide-y divide-slate-100 dark:divide-slate-800">
             {members.map((member) => {
               const memberUser = member.user;
               const isCurrentUser =
@@ -698,10 +689,7 @@ function ProjectDetails() {
               const canRemove =
                 canManage &&
                 member.role !== "owner" &&
-                !(
-                  currentRole === "admin" &&
-                  member.role === "admin"
-                );
+                !(currentRole === "admin" && member.role === "admin");
 
               return (
                 <div
@@ -709,30 +697,27 @@ function ProjectDetails() {
                   className="flex items-center justify-between gap-3 py-4"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700">
-                      {memberUser?.name
-                        ?.charAt(0)
-                        ?.toUpperCase() || "U"}
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                      {memberUser?.name?.charAt(0)?.toUpperCase() || "U"}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
+                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                         {memberUser?.name || "Unknown User"}
                         {isCurrentUser && (
-                          <span className="ml-2 text-xs font-normal text-slate-500">
+                          <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
                             (You)
                           </span>
                         )}
                       </p>
-
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                         {memberUser?.email}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-3">
-                    <span className="flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold capitalize text-slate-700">
+                  <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+                    <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold capitalize text-slate-700 dark:bg-slate-800 dark:text-slate-300 sm:px-3">
                       {member.role === "owner" && (
                         <ShieldCheck size={13} />
                       )}
@@ -745,8 +730,9 @@ function ProjectDetails() {
                         onClick={() =>
                           handleRemoveMember(memberUser._id)
                         }
-                        className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                        className="rounded-lg p-2 text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50"
                         title="Remove member"
+                        aria-label="Remove member"
                       >
                         <Trash2 size={17} />
                       </button>
@@ -757,28 +743,30 @@ function ProjectDetails() {
             })}
 
             {members.length === 0 && (
-              <p className="py-8 text-center text-sm text-slate-500">
+              <p className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
                 No team members found.
               </p>
             )}
           </div>
         </section>
 
-        {/* Delete Project */}
+        {/* Danger zone */}
         {isOwner && (
-          <section className="mt-8 rounded-2xl border border-red-200 bg-white p-6 shadow-sm">
-            <h2 className="font-bold text-red-700">Danger Zone</h2>
+          <section className="rounded-2xl border border-red-200 bg-white p-5 shadow-sm dark:border-red-900 dark:bg-slate-900 sm:p-7">
+            <h2 className="font-bold text-red-700 dark:text-red-400">
+              Danger Zone
+            </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
-              Deleting this project will permanently remove its
-              project and membership records.
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              Deleting this project will permanently remove its project
+              and membership records.
             </p>
 
             <button
               type="button"
               onClick={handleDeleteProject}
               disabled={deleting}
-              className="mt-5 flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 hover:bg-red-100 disabled:opacity-60"
+              className="mt-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:opacity-60 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950"
             >
               {deleting ? (
                 <Loader2 size={17} className="animate-spin" />

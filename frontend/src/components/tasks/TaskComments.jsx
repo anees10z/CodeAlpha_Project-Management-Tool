@@ -7,7 +7,9 @@ import {
   Loader2,
   ChevronDown,
   ChevronUp,
+  AlertCircle,
 } from "lucide-react";
+
 import api from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -80,7 +82,7 @@ function TaskComments({ task }) {
     }
   }, [isOpen, loaded, loadComments]);
 
-  // Listen for real-time comment events.
+  // Real-time comment events.
   useEffect(() => {
     if (!socket) return;
 
@@ -88,18 +90,15 @@ function TaskComments({ task }) {
       if (String(payload.taskId) !== String(taskId)) return;
 
       const newComment = payload.comment;
-
       if (!newComment?._id) return;
 
       setComments((previous) => {
-        const alreadyExists = previous.some(
+        const exists = previous.some(
           (comment) =>
             String(comment._id) === String(newComment._id)
         );
 
-        if (alreadyExists) return previous;
-
-        return [...previous, newComment];
+        return exists ? previous : [...previous, newComment];
       });
 
       setCommentCount((previous) =>
@@ -111,7 +110,6 @@ function TaskComments({ task }) {
       if (String(payload.taskId) !== String(taskId)) return;
 
       const deletedId = payload.commentId || payload.comment?._id;
-
       if (!deletedId) return;
 
       setComments((previous) => {
@@ -119,11 +117,7 @@ function TaskComments({ task }) {
           (comment) => String(comment._id) === String(deletedId)
         );
 
-        if (existed) {
-          setCommentCount((count) =>
-            count === null ? 0 : Math.max(0, count - 1)
-          );
-        } else if (!loaded) {
+        if (existed || !loaded) {
           setCommentCount((count) =>
             count === null ? 0 : Math.max(0, count - 1)
           );
@@ -148,8 +142,7 @@ function TaskComments({ task }) {
     e.preventDefault();
 
     const trimmedContent = content.trim();
-
-    if (!trimmedContent) return;
+    if (!trimmedContent || sending) return;
 
     try {
       setSending(true);
@@ -162,7 +155,7 @@ function TaskComments({ task }) {
 
       const newComment = response.data.comment;
 
-      // Avoid duplicate comments if Socket.IO already delivered it.
+      // Prevent duplicate entries when Socket.IO also delivers the event.
       setComments((previous) => {
         const exists = previous.some(
           (comment) =>
@@ -188,11 +181,11 @@ function TaskComments({ task }) {
   };
 
   const handleDeleteComment = async (commentId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this comment?"
-    );
-
-    if (!confirmed) return;
+    if (
+      !window.confirm("Are you sure you want to delete this comment?")
+    ) {
+      return;
+    }
 
     try {
       setDeletingId(commentId);
@@ -200,7 +193,6 @@ function TaskComments({ task }) {
 
       await api.delete(`/comments/${commentId}`);
 
-      // Remove locally. The socket event is safely de-duplicated.
       setComments((previous) => {
         const existed = previous.some(
           (comment) => String(comment._id) === String(commentId)
@@ -235,11 +227,12 @@ function TaskComments({ task }) {
   };
 
   return (
-    <div className="mt-4 border-t border-slate-100 pt-3">
+    <div className="mt-4 border-t border-slate-100 pt-3 dark:border-slate-800">
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
-        className="flex w-full items-center justify-between text-sm font-medium text-slate-600 transition hover:text-indigo-600"
+        className="flex w-full items-center justify-between rounded-lg text-sm font-medium text-slate-600 transition hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"
+        aria-expanded={isOpen}
       >
         <span className="flex items-center gap-2">
           <MessageCircle size={16} />
@@ -256,40 +249,53 @@ function TaskComments({ task }) {
       {isOpen && (
         <div className="mt-3 space-y-3">
           {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/50 dark:text-red-300"
+            >
+              <AlertCircle size={15} className="mt-0.5 shrink-0" />
               {error}
-            </p>
+            </div>
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center gap-2 py-5 text-sm text-slate-500">
-              <Loader2 size={16} className="animate-spin" />
+            <div className="flex items-center justify-center gap-2 py-6 text-sm text-slate-500 dark:text-slate-400">
+              <Loader2 size={17} className="animate-spin" />
               Loading comments...
             </div>
           ) : comments.length === 0 ? (
-            <p className="py-3 text-center text-xs text-slate-400">
-              No comments yet. Start the conversation.
-            </p>
+            <div className="rounded-xl border border-dashed border-slate-200 px-3 py-6 text-center dark:border-slate-700">
+              <MessageCircle
+                size={23}
+                className="mx-auto text-slate-300 dark:text-slate-600"
+              />
+              <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                No comments yet.
+              </p>
+              <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
+                Start the conversation with your team.
+              </p>
+            </div>
           ) : (
-            <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+            <div className="max-h-72 space-y-3 overflow-y-auto pr-1">
               {comments.map((comment) => (
                 <div
                   key={comment._id}
-                  className="rounded-xl bg-slate-50 p-3"
+                  className="rounded-xl bg-slate-50 p-3 dark:bg-slate-800/70"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                         {comment.author?.name
                           ?.charAt(0)
                           ?.toUpperCase() || "U"}
                       </div>
 
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-semibold text-slate-800">
+                        <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
                           {comment.author?.name || "Unknown user"}
                         </p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
                           {formatDate(comment.createdAt)}
                         </p>
                       </div>
@@ -302,7 +308,8 @@ function TaskComments({ task }) {
                       }
                       disabled={deletingId === comment._id}
                       title="Delete comment"
-                      className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      aria-label="Delete comment"
+                      className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-950"
                     >
                       {deletingId === comment._id ? (
                         <Loader2
@@ -315,7 +322,7 @@ function TaskComments({ task }) {
                     </button>
                   </div>
 
-                  <p className="mt-2 whitespace-pre-wrap break-words text-sm text-slate-600">
+                  <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-5 text-slate-600 dark:text-slate-300">
                     {comment.content}
                   </p>
                 </div>
@@ -333,7 +340,7 @@ function TaskComments({ task }) {
               placeholder="Write a comment..."
               maxLength={1000}
               rows={2}
-              className="min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              className="min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:ring-indigo-950"
             />
 
             <button
@@ -341,6 +348,7 @@ function TaskComments({ task }) {
               disabled={!content.trim() || sending}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
               title="Send comment"
+              aria-label="Send comment"
             >
               {sending ? (
                 <Loader2 size={17} className="animate-spin" />
@@ -350,7 +358,7 @@ function TaskComments({ task }) {
             </button>
           </form>
 
-          <p className="text-right text-[10px] text-slate-400">
+          <p className="text-right text-[10px] text-slate-400 dark:text-slate-500">
             {content.length}/1000 characters
           </p>
         </div>
