@@ -1,444 +1,542 @@
-WorkSphere – Collaborative Project Management Tool
+<div align="center">
 
-WorkSphere is a full-stack collaborative project management application designed to help teams organize projects, manage tasks, assign responsibilities, and collaborate efficiently in one place.
+# 🌐 WorkSphere
 
-It provides a centralized workspace where users can create projects, manage team members, organize tasks using a Kanban board, communicate through task comments, and receive real-time notifications.
+### Plan Together. Work Together. Achieve Together.
 
-The application is built using React, Node.js, Express.js, MongoDB, and Socket.IO, with a focus on collaboration, authentication, and a responsive user experience.
+A full-stack collaborative project management application that helps teams organize projects, manage tasks, and collaborate in real time.
 
-🌐 Live Demo
+[![Frontend](https://img.shields.io/badge/Frontend-Live_Demo-000000?style=for-the-badge&logo=vercel)](https://worksphere-eight-rose.vercel.app)
+[![Backend](https://img.shields.io/badge/Backend-Live_API-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://worksphere-backend-130d.onrender.com)
+[![Health Check](https://img.shields.io/badge/API-Health_Check-22C55E?style=for-the-badge)](https://worksphere-backend-130d.onrender.com/api/health)
 
-- Frontend: https://worksphere-eight-rose.vercel.app
-- Backend API: https://worksphere-backend-130d.onrender.com
-- API Health Check: https://worksphere-backend-130d.onrender.com/api/health
+![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
+![Node.js](https://img.shields.io/badge/Node.js-5FA04E?style=flat-square&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express.js-000000?style=flat-square&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-010101?style=flat-square&logo=socket.io&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
 
-✨ Features
+[Live Demo](https://worksphere-eight-rose.vercel.app) ·
+[Backend API](https://worksphere-backend-130d.onrender.com) ·
+[Report an Issue](https://github.com/anees10z/CodeAlpha_Project-Management-Tool/issues)
 
-1. User Authentication
+</div>
 
-- User registration and login.
-- Secure password hashing using bcryptjs.
-- JWT-based authentication.
-- JWT stored in an HTTP-only cookie.
-- Protected routes and authentication middleware.
-- Logout functionality.
+---
 
-2. Project Management
+## 📖 About The Project
 
-- Create and manage projects.
-- Add team members to projects.
-- View projects and their details.
-- Project-based collaboration.
-- Authorized access to project resources.
+**WorkSphere** is a collaborative workspace built to simplify project and task management for teams.
 
-3. Task Management
+Users can create projects, add team members, assign tasks, manage work through a Kanban board, and communicate through task comments. Real-time updates and notifications help everyone stay connected and informed.
 
-- Create, view, update, and delete tasks.
-- Assign tasks to team members.
-- Set task descriptions and deadlines.
-- Manage task status and priorities.
-- Organize tasks within projects.
+The application is built with the **MERN stack** and **Socket.IO**, with a focus on collaboration, authentication, and a responsive user experience.
 
-4. Kanban Board
+---
 
-- Visual task management using a Kanban board.
-- Drag and drop tasks between columns.
-- Update task status through board interactions.
-- Track project progress visually.
+## 📑 Table of Contents
 
-5. Task Comments and Collaboration
+- [Features](#-features)
+- [Tech Stack](#️-tech-stack)
+- [Architecture](#️-architecture)
+- [Project Structure](#-project-structure)
+- [Getting Started](#-getting-started)
+- [Environment Variables](#-environment-variables)
+- [API Overview](#-api-overview)
+- [Real-Time Communication](#-real-time-communication)
+- [Security](#-security)
+- [Deployment](#-deployment)
+- [Testing](#-testing)
+- [Future Improvements](#-future-improvements)
+- [Author](#-author)
+- [License](#-license)
 
-- Add comments to tasks.
-- View task-related discussions.
-- Collaborate with team members through task conversations.
-- Keep communication connected to individual tasks.
+---
 
-6. Real-Time Communication
+## ✨ Features
 
-- Integrated Socket.IO for real-time communication.
-- Real-time task updates.
-- Real-time comment updates.
-- Real-time notification events.
-- Project-based Socket.IO rooms.
-- Authenticated socket connections.
+### 🔐 Authentication & Authorization
 
-7. Notification System
+- User registration and login
+- Password hashing with bcryptjs
+- JWT-based authentication using HTTP-only cookies
+- Protected routes and authentication middleware
+- Project and resource authorization checks
+- Logout functionality
 
-- Persistent notifications stored in MongoDB.
-- Real-time notification delivery.
-- Unread notification count.
-- Mark individual notifications as read.
-- Mark all notifications as read.
-- Notification dropdown in the dashboard.
+### 📁 Project Management
 
-8. User Interface and Experience
+- Create and manage projects
+- Add team members to projects
+- View project details
+- Collaborate within project workspaces
+- Restrict project resources to authorized users
 
-- Responsive user interface.
-- Modern dashboard layout.
-- Global dark and light mode.
-- Loading and error states.
-- Interactive components.
-- Clean navigation and user-friendly design.
+### ✅ Task Management
 
-9. Security
+- Create, view, update, and delete tasks
+- Assign tasks to team members
+- Add task descriptions and deadlines
+- Manage task status and priority
+- Organize tasks within projects
 
-- Password hashing using bcryptjs.
-- HTTP-only authentication cookies.
-- JWT authentication middleware.
-- CORS configuration with credentials.
-- Helmet security headers.
-- API rate limiting.
-- Separate rate limits for login and registration.
-- Request body size restrictions.
-- Project and resource authorization checks.
+### 📋 Kanban Board
 
-🛠️ Tech Stack
+- Visualize tasks on a Kanban board
+- Drag and drop tasks between columns
+- Update task status through board interactions
+- Track project progress visually
 
-Frontend
+### 💬 Comments & Collaboration
 
-Technology| Purpose
-React| Building the user interface
-Vite| Frontend development and build tool
-JavaScript| Application logic
-Tailwind CSS| Styling and responsive design
-React Router| Client-side routing
-Axios| HTTP requests to backend APIs
-Socket.IO Client| Real-time communication
-Lucide React| Icons
-dnd-kit| Drag and drop functionality
+- Add comments to tasks
+- View task-related discussions
+- Keep conversations connected to individual tasks
+- Receive real-time comment updates
 
-Backend
+### ⚡ Real-Time Updates
 
-Technology| Purpose
-Node.js| JavaScript runtime
-Express.js| Backend API framework
-MongoDB| Database
-Mongoose| MongoDB object data modeling
-JWT| Authentication
-bcryptjs| Password hashing
-Socket.IO| Real-time communication
-CORS| Cross-origin request handling
-Cookie Parser| Reading authentication cookies
-Helmet| HTTP security headers
-express-rate-limit| API rate limiting
-dotenv| Environment variable management
+- Authenticated Socket.IO connections
+- Project-based rooms
+- Real-time task and comment updates
+- Real-time notification events
+- Disconnect handling
 
-Deployment and Tools
+### 🔔 Notifications
 
-Tool| Purpose
-Git and GitHub| Version control and source code hosting
-GitHub Codespaces| Cloud development environment
-Vercel| Frontend deployment
-Render| Backend deployment
-MongoDB Atlas| Cloud database hosting
+- Persistent notifications stored in MongoDB
+- Real-time notification delivery
+- Unread notification count
+- Mark individual notifications as read
+- Mark all notifications as read
+- Dashboard notification dropdown
 
-🏗️ Project Architecture
+### 🎨 User Experience
 
-WorkSphere follows a client-server architecture.
+- Responsive interface
+- Modern dashboard layout
+- Global dark and light mode
+- Loading and error states
+- Interactive components and clean navigation
 
-- Frontend: React handles the user interface, navigation, application state, and user interactions.
-- Backend: Express.js provides REST APIs for authentication, projects, tasks, comments, and notifications.
-- Database: MongoDB stores user accounts, project information, tasks, comments, and notifications.
-- Real-Time Layer: Socket.IO handles live communication and event updates between connected clients.
+---
 
-Application Request Flow
+## 🛠️ Tech Stack
+
+### Frontend
+
+| Technology | Purpose |
+| --- | --- |
+| React | User interface |
+| Vite | Frontend development and build tool |
+| JavaScript | Application logic |
+| Tailwind CSS | Styling and responsive design |
+| React Router | Client-side routing |
+| Axios | HTTP requests |
+| Socket.IO Client | Real-time communication |
+| Lucide React | Icons |
+| dnd-kit | Drag-and-drop functionality |
+
+### Backend
+
+| Technology | Purpose |
+| --- | --- |
+| Node.js | JavaScript runtime |
+| Express.js | REST API framework |
+| MongoDB | Database |
+| Mongoose | MongoDB object data modeling |
+| JWT | Authentication |
+| bcryptjs | Password hashing |
+| Socket.IO | Real-time communication |
+| CORS | Cross-origin request handling |
+| Cookie Parser | Reading authentication cookies |
+| Helmet | HTTP security headers |
+| express-rate-limit | API rate limiting |
+| dotenv | Environment variable management |
+
+### Deployment & Tools
+
+| Tool | Purpose |
+| --- | --- |
+| Git & GitHub | Version control and source code hosting |
+| GitHub Codespaces | Cloud development environment |
+| Vercel | Frontend deployment |
+| Render | Backend deployment |
+| MongoDB Atlas | Cloud database hosting |
+
+---
+
+## 🏗️ Architecture
+
+WorkSphere follows a **client-server architecture**:
+
+```text
+┌─────────────────────────────────────────────────┐
+│                    Frontend                     │
+│       React · Vite · Tailwind CSS · Axios        │
+└───────────────────────┬─────────────────────────┘
+                        │
+            HTTP requests & Socket.IO
+                        │
+                        ▼
+┌─────────────────────────────────────────────────┐
+│                    Backend                      │
+│         Node.js · Express.js · Socket.IO        │
+│                                                 │
+│  Authentication · Projects · Tasks · Comments    │
+│                  Notifications                  │
+└───────────────────────┬─────────────────────────┘
+                        │
+                        │ Mongoose
+                        ▼
+┌─────────────────────────────────────────────────┐
+│                    Database                     │
+│                    MongoDB                      │
+└─────────────────────────────────────────────────┘
+```
+
+### Request Flow
 
 1. A user interacts with the React frontend.
 2. Axios sends an HTTP request to the Express backend.
-3. Authentication middleware verifies the JWT stored in the HTTP-only cookie when authentication is required.
-4. Controllers handle incoming requests.
+3. Authentication middleware verifies the JWT cookie when required.
+4. Controllers process the request.
 5. Mongoose communicates with MongoDB.
-6. The backend returns the API response.
-7. Socket.IO broadcasts relevant real-time events to authorized project rooms.
+6. The backend returns an API response.
+7. Socket.IO broadcasts relevant events to authorized rooms.
 
-Authentication Flow
+### Authentication Flow
 
-1. A new user registers using their name, email, and password.
-2. The password is hashed using bcryptjs before being stored.
-3. During login, the backend verifies the email and password.
-4. A JWT is generated after successful authentication.
-5. The JWT is stored in an HTTP-only cookie.
-6. Protected API routes verify the JWT using authentication middleware.
-7. Users can access authorized resources based on their authentication and project permissions.
-8. Logout clears the authentication cookie.
+```text
+Register / Login
+       │
+       ▼
+Verify credentials
+       │
+       ▼
+Generate JWT and set HTTP-only cookie
+       │
+       ▼
+Access protected routes
+       │
+       ▼
+Verify authentication and resource permissions
+       │
+       ▼
+Logout clears the authentication cookie
+```
 
-📁 Project Structure
+---
 
+## 📂 Project Structure
+
+```text
 CodeAlpha_Project-Management-Tool/
 │
-├── frontend/
-│   ├── public/
+├── frontend/                  # React frontend
+│   ├── public/                # Public static files
 │   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── lib/
-│   │   ├── pages/
-│   │   ├── App.jsx
-│   │   └── main.jsx
+│   │   ├── assets/            # Images and other assets
+│   │   ├── components/        # Reusable UI components
+│   │   ├── context/           # React context and shared state
+│   │   ├── lib/               # Shared frontend utilities
+│   │   ├── pages/             # Application pages
+│   │   ├── App.jsx            # Main application component
+│   │   └── main.jsx           # Frontend entry point
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
-│   └── vercel.json
+│   └── vercel.json            # Vercel deployment configuration
 │
-├── backend/
-│   ├── config/
-│   ├── controllers/
-│   ├── middleware/
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   ├── sockets/
-│   ├── utils/
-│   ├── app.js
-│   ├── server.js
+├── backend/                   # Express backend
+│   ├── config/                # Application configuration
+│   ├── controllers/           # Request handlers
+│   ├── middleware/            # Authentication and other middleware
+│   ├── models/                # Mongoose models
+│   ├── routes/                # API routes
+│   ├── services/              # Application services
+│   ├── sockets/               # Socket.IO functionality
+│   ├── utils/                 # Helper functions
+│   ├── app.js                 # Express application setup
+│   ├── server.js              # Server entry point
 │   ├── package.json
-│   └── .env.example
+│   └── .env.example           # Environment variable template
 │
 ├── .gitignore
 └── README.md
+```
 
-⚙️ Requirements
+---
 
-Before running the project locally, make sure the following tools and services are available:
+## 🚀 Getting Started
 
-- Node.js (LTS version recommended)
-- npm (Node Package Manager)
+### Prerequisites
+
+Make sure you have the following installed or available:
+
+- Node.js — LTS version recommended
+- npm
 - Git
 - MongoDB Atlas account or a local MongoDB instance
-- Modern web browser
-- Internet connection for cloud database access and package installation
+- A modern web browser
+- Internet access for package installation and cloud database access
 
-🚀 Installation and Setup
+### 1. Clone the Repository
 
-Follow these steps to run WorkSphere locally.
-
-1. Clone the Repository
-
+```bash
 git clone https://github.com/anees10z/CodeAlpha_Project-Management-Tool.git
+```
 
-2. Navigate to the Project Directory
+### 2. Navigate to the Project Directory
 
+```bash
 cd CodeAlpha_Project-Management-Tool
+```
 
-3. Backend Setup
+### 3. Set Up the Backend
 
-Navigate to the backend directory:
+Navigate to the backend directory and install dependencies:
 
+```bash
 cd backend
-
-Install backend dependencies:
-
 npm install
+```
 
-Create a ".env" file inside the backend directory:
+Create your environment file:
 
+```bash
 cp .env.example .env
+```
 
-Configure the required environment variables in the ".env" file.
+> On Windows, you can copy `.env.example` to `.env` manually if `cp` is unavailable.
 
-4. Frontend Setup
+Update `backend/.env` with your database connection, JWT secret, and other required values. Use `.env.example` as the reference.
 
-Open another terminal at the project root and navigate to the frontend directory:
+Start the backend:
 
-cd frontend
-
-Install frontend dependencies:
-
-npm install
-
-5. Start the Backend
-
-From the backend directory:
-
+```bash
 npm run dev
+```
 
-The backend starts using the configured port, typically:
+The backend typically runs at:
 
+```text
 http://localhost:5000
+```
 
-6. Start the Frontend
+### 4. Set Up the Frontend
 
-From the frontend directory:
+Open another terminal from the project root:
 
+```bash
+cd frontend
+npm install
+```
+
+Configure `VITE_API_URL` for your local backend, then start the frontend:
+
+```bash
 npm run dev
+```
 
-Vite typically starts the frontend at:
+Vite typically runs at:
 
+```text
 http://localhost:5173
+```
 
-Open the frontend URL in your browser to use WorkSphere locally.
+Open the frontend URL in your browser.
 
-🔐 Environment Variables
+---
 
-The backend requires environment variables for database access, authentication, cookies, and frontend communication.
+## 🔐 Environment Variables
 
-Create "backend/.env" using "backend/.env.example" as a reference.
+### Backend
 
-Variable| Description
-"PORT"| Backend server port
-"NODE_ENV"| Application environment, such as development or production
-"MONGO_URI"| MongoDB connection string
-"JWT_SECRET"| Secret key used to sign JWT tokens
-"JWT_EXPIRES_IN"| JWT expiration duration
-"CLIENT_URL"| Frontend origin allowed by the backend CORS configuration
-"COOKIE_NAME"| Name of the authentication cookie
+Create a `backend/.env` file using `backend/.env.example` as a reference.
 
-The frontend uses the following environment variable:
+| Variable | Description |
+| --- | --- |
+| `PORT` | Backend server port |
+| `NODE_ENV` | Application environment, such as development or production |
+| `MONGO_URI` | MongoDB connection string |
+| `JWT_SECRET` | Secret key used to sign JWT tokens |
+| `JWT_EXPIRES_IN` | JWT expiration duration |
+| `CLIENT_URL` | Frontend origin allowed by the backend CORS configuration |
+| `COOKIE_NAME` | Name of the authentication cookie |
 
-Variable| Description
-"VITE_API_URL"| Base URL of the backend server
+### Frontend
 
-For local development, configure the frontend API URL according to the local backend setup. For production, use the deployed backend URL.
+| Variable | Description |
+| --- | --- |
+| `VITE_API_URL` | Base URL of the backend server |
 
-Important Security Notes:
+Configure `VITE_API_URL` according to your local or production backend setup.
 
-- Never commit ".env" files to GitHub.
-- Never expose "JWT_SECRET" or MongoDB credentials in frontend environment variables.
-- Keep ".env.example" free of actual secrets.
-- The "VITE_" prefix exposes a variable to the browser, so only public configuration values such as API URLs should use it.
+> **Security notes**
+>
+> - Never commit `.env` files or real credentials.
+> - Keep `.env.example` free of actual secrets.
+> - Never expose `JWT_SECRET` or MongoDB credentials in frontend variables.
+> - Variables prefixed with `VITE_` are exposed to the browser. Use them only for public configuration.
 
-🔌 API Overview
+---
 
-The backend exposes REST APIs for the application's main functionalities.
+## 🔌 API Overview
 
-API Group| Endpoint Prefix| Purpose
-Authentication| "/api/auth"| Registration, login, logout, and current user
-Projects| "/api/projects"| Project management
-Tasks| "/api"| Task management
-Notifications| "/api/notifications"| Notification management
-Health| "/api/health"| Backend health check
+| API Group | Endpoint Prefix | Purpose |
+| --- | --- | --- |
+| Authentication | `/api/auth` | Registration, login, logout, and current user |
+| Projects | `/api/projects` | Project management |
+| Tasks | `/api` | Task management |
+| Notifications | `/api/notifications` | Notification management |
+| Health | `/api/health` | Backend health check |
 
-The backend uses standard HTTP methods such as GET, POST, PATCH, PUT, and DELETE according to the operation.
+The backend uses standard HTTP methods such as `GET`, `POST`, `PATCH`, `PUT`, and `DELETE` according to the operation.
 
 Protected endpoints require valid authentication.
 
-⚡ Real-Time Communication
+### Health Check
 
-WorkSphere uses Socket.IO to provide real-time collaboration features.
+```bash
+curl -i https://worksphere-backend-130d.onrender.com/api/health
+```
 
-The Socket.IO server is initialized alongside the HTTP server.
+---
+
+## ⚡ Real-Time Communication
+
+WorkSphere uses **Socket.IO** for live collaboration. The Socket.IO server is initialized alongside the HTTP server.
 
 Real-time functionality includes:
 
-- Authenticated socket connections.
-- Joining authorized project rooms.
-- Receiving task update events.
-- Receiving comment events.
-- Receiving notification events.
-- Disconnect handling.
+- Authenticated socket connections
+- Joining authorized project rooms
+- Task update events
+- Comment events
+- Notification events
+- Disconnect handling
 
-Project-based rooms help ensure that relevant events are delivered to the appropriate project participants.
+Project-based rooms help deliver relevant events to the appropriate project participants.
 
-🔒 Security Implementation
+---
 
-Security is an important part of WorkSphere.
+## 🔒 Security
 
-The application includes:
+WorkSphere includes the following security practices:
 
-- Password hashing with bcryptjs.
-- JWT-based authentication.
-- HTTP-only cookies to protect authentication tokens from direct JavaScript access.
-- Secure cookies in production.
-- CORS restrictions for approved frontend origins.
-- Helmet for additional HTTP security headers.
-- Global API rate limiting.
-- Dedicated login and registration rate limits.
-- Request payload size limits.
-- Authentication and authorization middleware.
-- Project-level access control.
+- Password hashing with **bcryptjs**
+- **JWT-based authentication**
+- **HTTP-only cookies** to protect tokens from direct JavaScript access
+- Secure cookies in production
+- CORS restrictions for approved frontend origins
+- Helmet security headers
+- Global API rate limiting
+- Dedicated login and registration rate limits
+- Request payload size restrictions
+- Authentication and authorization middleware
+- Project-level access control
 
-🌍 Deployment
+---
 
-WorkSphere is deployed using separate frontend and backend hosting services.
+## 🌍 Deployment
 
-Frontend Deployment – Vercel
+### Frontend — Vercel
 
-The React frontend is deployed on Vercel.
+| Setting | Value |
+| --- | --- |
+| Root Directory | `frontend` |
+| Framework Preset | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Environment Variable | `VITE_API_URL` |
 
-- Root Directory: "frontend"
-- Framework Preset: Vite
-- Build Command: "npm run build"
-- Output Directory: "dist"
-- Environment Variable: "VITE_API_URL"
+**Live frontend:** [worksphere-eight-rose.vercel.app](https://worksphere-eight-rose.vercel.app)
 
-Backend Deployment – Render
+### Backend — Render
 
-The Express backend is deployed on Render.
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `npm install` |
+| Start Command | `npm start` |
+| Database | MongoDB Atlas |
+| Environment Variables | Configured in the Render dashboard |
 
-- Root Directory: "backend"
-- Build Command: "npm install"
-- Start Command: "npm start"
-- Database: MongoDB Atlas
-- Environment variables are configured in the Render dashboard.
+**Live backend:** [worksphere-backend-130d.onrender.com](https://worksphere-backend-130d.onrender.com)
 
-The backend health endpoint can be used to verify that the service is running.
+**Health check:** [/api/health](https://worksphere-backend-130d.onrender.com/api/health)
 
-Production Cookie Note: The frontend and backend currently use separate hosting domains. Production authentication cookies use cross-site cookie settings. Browser third-party cookie restrictions can affect authentication in some Incognito or privacy-restricted environments. Allowing the Render cookie was verified as a workaround during testing. A same-origin proxy or custom-domain configuration is a potential future improvement.
+> **Production cookie note:** The frontend and backend currently use separate hosting domains, so production authentication uses cross-site cookie settings. Browser third-party cookie restrictions can affect authentication in Incognito or privacy-restricted environments. Allowing the Render cookie was verified as a workaround during testing. A same-origin proxy or custom-domain configuration is a potential future improvement.
 
-🧪 Testing
+---
+
+## 🧪 Testing
 
 The application can be tested through the browser and API requests.
 
-Recommended testing scenarios:
+### Recommended Test Scenarios
 
-- Register a new user.
-- Login and logout.
-- Verify protected routes.
-- Create and update projects.
-- Add project members.
-- Create, update, and delete tasks.
-- Move tasks between Kanban columns.
-- Add comments to tasks.
-- Verify notification delivery.
-- Mark notifications as read.
-- Test real-time updates using multiple user sessions.
-- Test responsive layouts and dark/light mode.
-- Verify unauthorized users cannot access restricted project resources.
+- [ ] Register a new user
+- [ ] Log in and log out
+- [ ] Verify protected routes
+- [ ] Create and update projects
+- [ ] Add project members
+- [ ] Create, update, and delete tasks
+- [ ] Move tasks between Kanban columns
+- [ ] Add comments to tasks
+- [ ] Verify notification delivery
+- [ ] Mark notifications as read
+- [ ] Test real-time updates using multiple user sessions
+- [ ] Test responsive layouts and dark/light mode
+- [ ] Verify unauthorized users cannot access restricted project resources
 
-Backend health check:
+---
 
-curl -i https://worksphere-backend-130d.onrender.com/api/health
+## 🎯 Project Goals & Learning Outcomes
 
-🎯 Project Goals and Learning Outcomes
-
-This project was developed to gain practical experience in full-stack web development and collaborative application design.
+WorkSphere was developed to gain practical experience in full-stack development and collaborative application design.
 
 Key learning outcomes include:
 
-- Building a full-stack application using the MERN stack.
-- Designing RESTful APIs.
-- Implementing JWT authentication with HTTP-only cookies.
-- Working with MongoDB and Mongoose.
-- Managing project and task relationships.
-- Implementing drag-and-drop functionality.
-- Building real-time applications using Socket.IO.
-- Managing application state in React.
-- Implementing backend security practices.
-- Deploying frontend and backend applications separately.
-- Handling production configuration and deployment issues.
+- Building a full-stack application with the MERN stack
+- Designing RESTful APIs
+- Implementing JWT authentication with HTTP-only cookies
+- Working with MongoDB and Mongoose
+- Managing project and task relationships
+- Implementing drag-and-drop functionality
+- Building real-time features using Socket.IO
+- Managing application state in React
+- Applying backend security practices
+- Deploying frontend and backend applications separately
+- Handling production configuration and deployment issues
 
-🔮 Future Improvements
+---
 
-Potential future enhancements include:
+## 🔮 Future Improvements
 
-- More robust same-origin authentication architecture.
-- File attachments for tasks and projects.
-- Email notifications.
-- Advanced project analytics and reports.
-- Search, filtering, and sorting.
-- Activity history and audit logs.
-- More granular role-based permissions.
-- Improved automated testing.
-- Custom domain integration.
+- [ ] More robust same-origin authentication architecture
+- [ ] File attachments for tasks and projects
+- [ ] Email notifications
+- [ ] Advanced project analytics and reports
+- [ ] Search, filtering, and sorting
+- [ ] Activity history and audit logs
+- [ ] More granular role-based permissions
+- [ ] Improved automated testing
+- [ ] Custom domain integration
 
-👨‍💻 Author
+---
 
-Md Anees Khan
+## 👨‍💻 Author
 
-- GitHub: "@anees10z" (https://github.com/anees10z)
+**Md Anees Khan**
 
-📄 License
+GitHub: [@anees10z](https://github.com/anees10z)
+
+---
+
+## 📄 License
 
 This project was developed as part of an internship project for learning and demonstrating full-stack development skills.
 
@@ -446,4 +544,12 @@ Unless a separate license is added to this repository, no specific open-source l
 
 ---
 
-WorkSphere – Plan Together. Work Together. Achieve Together.
+<div align="center">
+
+### 🌐 WorkSphere
+
+**Plan Together. Work Together. Achieve Together.**
+
+If you found this project useful, consider giving it a ⭐ on GitHub!
+
+</div>
