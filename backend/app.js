@@ -14,14 +14,39 @@ const app = express();
 
 app.set("trust proxy", 1);
 
-app.use(helmet());
+// CORS configuration
+const allowedOrigins = [
+  process.env.CLIENT_URL,
+  "https://worksphere-eight-rose.vercel.app",
+  "http://localhost:5173",
+].filter(Boolean).map((url) => url.replace(/\/$/, ""));
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL,
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests without an Origin header (e.g. curl/server requests)
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    const normalizedOrigin = origin.replace(/\/$/, "");
+
+    if (allowedOrigins.includes(normalizedOrigin)) {
+      return callback(null, true);
+    }
+
+    console.error("CORS blocked origin:", origin);
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
+};
+
+// CORS must run before API routes
+app.use(cors(corsOptions));
+
+app.use(helmet());
 
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
