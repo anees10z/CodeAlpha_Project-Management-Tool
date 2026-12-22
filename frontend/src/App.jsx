@@ -5,8 +5,6 @@ import {
   ClipboardList,
   LayoutDashboard,
   MessageSquare,
-  Moon,
-  Sun,
   Users,
   Zap,
 } from "lucide-react";
@@ -17,8 +15,6 @@ import {
   Route,
   Navigate,
 } from "react-router-dom";
-
-import { useTheme } from "./context/ThemeContext";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -230,37 +226,22 @@ function Home() {
 }
 
 function App() {
-  const { isDark, toggleTheme } = useTheme();
-
   return (
-    <>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route
-            path="/projects/:projectId"
-            element={<ProjectDetails />}
-          />
-        </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/projects/:projectId"
+          element={<ProjectDetails />}
+        />
+      </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-
-      <button
-        type="button"
-        onClick={toggleTheme}
-        className="fixed bottom-5 left-4 z-[80] flex h-11 items-center gap-2 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 shadow-xl transition hover:scale-105 dark:border-slate-700 dark:bg-slate-800 dark:text-white sm:bottom-7 sm:left-7"
-        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      >
-        {isDark ? <Sun size={18} /> : <Moon size={18} />}
-        <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
-      </button>
-    </>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 }
 

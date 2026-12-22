@@ -1,5 +1,5 @@
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import {
   MessageCircle,
   Send,
@@ -28,6 +28,57 @@ function TaskComments({ task }) {
 
   const taskId = task._id;
 
+  // Keep track of comment IDs to prevent duplicate processing.
+  const knownCommentIds = useRef(new Set());
+  const deletedCommentIds = useRef(new Set());
+
+  const addCommentLocally = useCallback((newComment) => {
+    if (!newComment?._id) return;
+
+    const id = String(newComment._id);
+
+    if (
+      knownCommentIds.current.has(id) ||
+      deletedCommentIds.current.has(id)
+    ) {
+      return;
+    }
+
+    knownCommentIds.current.add(id);
+
+    setComments((previous) => [...previous, newComment]);
+    setCommentCount((previous) =>
+      previous === null ? 1 : previous + 1
+    );
+  }, []);
+
+  const removeCommentLocally = useCallback((commentId) => {
+    if (!commentId) return;
+
+    const id = String(commentId);
+
+    if (deletedCommentIds.current.has(id)) return;
+
+    deletedCommentIds.current.add(id);
+
+    const existed = knownCommentIds.current.has(id);
+    knownCommentIds.current.delete(id);
+
+    setComments((previous) =>
+      previous.filter(
+        (comment) => String(comment._id) !== id
+      )
+    );
+
+    // If comments haven't been loaded, the count can still
+    // be updated when a remote deletion event arrives.
+    if (existed || !loaded) {
+      setCommentCount((previous) =>
+        previous === null ? 0 : Math.max(0, previous - 1)
+      );
+    }
+  }, [loaded]);
+
   const loadComments = useCallback(async () => {
     try {
       setLoading(true);
@@ -35,6 +86,11 @@ function TaskComments({ task }) {
 
       const response = await api.get(`/tasks/${taskId}/comments`);
       const fetchedComments = response.data.comments || [];
+
+      knownCommentIds.current = new Set(
+        fetchedComments.map((comment) => String(comment._id))
+      );
+      deletedCommentIds.current.clear();
 
       setComments(fetchedComments);
       setCommentCount(fetchedComments.length);
@@ -89,44 +145,17 @@ function TaskComments({ task }) {
     const handleCommentCreated = (payload) => {
       if (String(payload.taskId) !== String(taskId)) return;
 
-      const newComment = payload.comment;
-      if (!newComment?._id) return;
-
-      setComments((previous) => {
-        const exists = previous.some(
-          (comment) =>
-            String(comment._id) === String(newComment._id)
-        );
-
-        return exists ? previous : [...previous, newComment];
-      });
-
-      setCommentCount((previous) =>
-        previous === null ? 1 : previous + 1
-      );
+      addCommentLocally(payload.comment);
     };
 
     const handleCommentDeleted = (payload) => {
       if (String(payload.taskId) !== String(taskId)) return;
 
       const deletedId = payload.commentId || payload.comment?._id;
+
       if (!deletedId) return;
 
-      setComments((previous) => {
-        const existed = previous.some(
-          (comment) => String(comment._id) === String(deletedId)
-        );
-
-        if (existed || !loaded) {
-          setCommentCount((count) =>
-            count === null ? 0 : Math.max(0, count - 1)
-          );
-        }
-
-        return previous.filter(
-          (comment) => String(comment._id) !== String(deletedId)
-        );
-      });
+      removeCommentLocally(deletedId);
     };
 
     socket.on("comment:created", handleCommentCreated);
@@ -136,12 +165,18 @@ function TaskComments({ task }) {
       socket.off("comment:created", handleCommentCreated);
       socket.off("comment:deleted", handleCommentDeleted);
     };
-  }, [socket, taskId, loaded]);
+  }, [
+    socket,
+    taskId,
+    addCommentLocally,
+    removeCommentLocally,
+  ]);
 
   const handleAddComment = async (e) => {
     e.preventDefault();
 
     const trimmedContent = content.trim();
+
     if (!trimmedContent || sending) return;
 
     try {
@@ -153,21 +188,7 @@ function TaskComments({ task }) {
         { content: trimmedContent }
       );
 
-      const newComment = response.data.comment;
-
-      // Prevent duplicate entries when Socket.IO also delivers the event.
-      setComments((previous) => {
-        const exists = previous.some(
-          (comment) =>
-            String(comment._id) === String(newComment._id)
-        );
-
-        return exists ? previous : [...previous, newComment];
-      });
-
-      setCommentCount((previous) =>
-        previous === null ? 1 : previous + 1
-      );
+      addCommentLocally(response.data.comment);
 
       setContent("");
       setLoaded(true);
@@ -193,21 +214,7 @@ function TaskComments({ task }) {
 
       await api.delete(`/comments/${commentId}`);
 
-      setComments((previous) => {
-        const existed = previous.some(
-          (comment) => String(comment._id) === String(commentId)
-        );
-
-        if (existed) {
-          setCommentCount((count) =>
-            count === null ? 0 : Math.max(0, count - 1)
-          );
-        }
-
-        return previous.filter(
-          (comment) => String(comment._id) !== String(commentId)
-        );
-      });
+      removeCommentLocally(commentId);
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to delete comment."
@@ -220,7 +227,11 @@ function TaskComments({ task }) {
   const formatDate = (date) => {
     if (!date) return "";
 
-    return new Date(date).toLocaleString([], {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "";
+
+    return parsedDate.toLocaleString([], {
       dateStyle: "medium",
       timeStyle: "short",
     });
@@ -231,7 +242,7 @@ function TaskComments({ task }) {
       <button
         type="button"
         onClick={() => setIsOpen((previous) => !previous)}
-        className="flex w-full items-center justify-between rounded-lg text-sm font-medium text-slate-600 transition hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400"
+        className="flex w-full items-center justify-between rounded-lg text-sm font-medium text-slate-600 transition hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-slate-300 dark:hover:text-indigo-400"
         aria-expanded={isOpen}
       >
         <span className="flex items-center gap-2">
@@ -269,9 +280,11 @@ function TaskComments({ task }) {
                 size={23}
                 className="mx-auto text-slate-300 dark:text-slate-600"
               />
+
               <p className="mt-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                 No comments yet.
               </p>
+
               <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">
                 Start the conversation with your team.
               </p>
@@ -295,6 +308,7 @@ function TaskComments({ task }) {
                         <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
                           {comment.author?.name || "Unknown user"}
                         </p>
+
                         <p className="text-[10px] text-slate-400 dark:text-slate-500">
                           {formatDate(comment.createdAt)}
                         </p>
@@ -303,19 +317,14 @@ function TaskComments({ task }) {
 
                     <button
                       type="button"
-                      onClick={() =>
-                        handleDeleteComment(comment._id)
-                      }
+                      onClick={() => handleDeleteComment(comment._id)}
                       disabled={deletingId === comment._id}
                       title="Delete comment"
                       aria-label="Delete comment"
-                      className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50 dark:hover:bg-red-950"
+                      className="rounded-md p-1.5 text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:opacity-50 dark:hover:bg-red-950"
                     >
                       {deletingId === comment._id ? (
-                        <Loader2
-                          size={14}
-                          className="animate-spin"
-                        />
+                        <Loader2 size={14} className="animate-spin" />
                       ) : (
                         <Trash2 size={14} />
                       )}
@@ -340,13 +349,14 @@ function TaskComments({ task }) {
               placeholder="Write a comment..."
               maxLength={1000}
               rows={2}
+              aria-label="Write a comment"
               className="min-h-[42px] flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500 dark:focus:ring-indigo-950"
             />
 
             <button
               type="submit"
               disabled={!content.trim() || sending}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
               title="Send comment"
               aria-label="Send comment"
             >

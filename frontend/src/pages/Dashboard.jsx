@@ -16,13 +16,17 @@ import {
   Sparkles,
   AlertCircle,
   CheckCircle2,
+  Moon,
+  Sun,
 } from "lucide-react";
 
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
+import { useTheme } from "../context/ThemeContext";
 
 function Dashboard() {
   const { user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -116,6 +120,19 @@ function Dashboard() {
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
               {firstName.charAt(0).toUpperCase()}
             </div>
+
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="ws-theme-button"
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
+              <span className="hidden text-sm font-medium sm:inline">
+                {isDark ? "Light Mode" : "Dark Mode"}
+              </span>
+            </button>
 
             <button
               type="button"
