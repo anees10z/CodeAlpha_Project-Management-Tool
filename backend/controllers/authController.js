@@ -12,8 +12,7 @@ const COOKIE_NAME = process.env.COOKIE_NAME || "worksphere_token";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
-  sameSite: "lax",
-  path: "/",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
 };
 
 // Remove password from response
